@@ -1,39 +1,368 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Grand Luxury Christmas — Static Version</title>
 
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Grand Luxury Christmas</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
-    <style>
-      body { margin: 0; background-color: #01150f; overflow: hidden; }
-      canvas { touch-action: none; }
-      .luxury-font { font-family: 'Cinzel', serif; }
-      .script-font { font-family: 'Playfair Display', serif; }
-      .font-handwriting { font-family: 'Dancing Script', cursive; }
-    </style>
-  <script type="importmap">
-{
-  "imports": {
-    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.1/",
-    "three": "https://aistudiocdn.com/three@^0.181.2",
-    "react/": "https://aistudiocdn.com/react@^19.2.1/",
-    "react": "https://aistudiocdn.com/react@^19.2.1",
-    "@react-three/fiber": "https://aistudiocdn.com/@react-three/fiber@^9.4.2",
-    "@react-three/postprocessing": "https://aistudiocdn.com/@react-three/postprocessing@^3.0.4",
-    "@react-three/drei": "https://aistudiocdn.com/@react-three/drei@^10.7.7",
-    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.32.0",
-    "zustand": "https://aistudiocdn.com/zustand@^5.0.9"
-  }
-}
-</script>
-<link rel="stylesheet" href="/index.css">
+  <!-- Fonts + simple styling -->
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+  <style>
+    html,body{height:100%;margin:0;background:#01150f;overflow:hidden;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+    .luxury-font{font-family:'Cinzel',serif;}
+    .script-font{font-family:'Playfair Display',serif;}
+    .font-handwriting{font-family:'Dancing Script',cursive;}
+    #app{width:100%;height:100%;position:relative;color:#fff;}
+    canvas{display:block;}
+    /* Top title */
+    .titleWrap{position:absolute;top:18px;left:50%;transform:translateX(-50%);z-index:30;text-align:center;pointer-events:none}
+    .titleWrap h1{color:#D4AF37;margin:0;font-size:40px;letter-spacing:6px;text-shadow:0 0 15px rgba(212,175,55,0.8)}
+    .titleWrap p{margin:6px 0 0;color:rgba(255,255,255,0.85)}
+    /* Controls box */
+    .controls{position:absolute;right:18px;bottom:18px;z-index:50;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+    .btn{background:rgba(255,255,255,0.06);border:1px solid rgba(212,175,55,0.35);color:#D4AF37;padding:10px 16px;border-radius:10px;cursor:pointer;font-weight:600}
+    .btn.gold{background:#D4AF37;color:#023020;border:none}
+    .small{padding:8px 12px;font-size:14px}
+    .hint{color:rgba(255,255,255,0.45);font-size:12px;margin-top:6px;text-align:right}
+    /* Video preview */
+    #videoPreview{position:absolute;top:18px;right:18px;width:160px;height:120px;border:2px solid rgba(212,175,55,0.6);z-index:60;background:#000;overflow:hidden;display:none}
+    #videoPreview video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+    /* Polaroid thumbnails container (floating) */
+    .polaroidList{position:absolute;left:18px;bottom:18px;z-index:50;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+    .polaroid{width:120px;background:#fff;color:#000;padding:8px;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,0.6);display:flex;flex-direction:column;align-items:center}
+    .polaroid img{width:100%;height:80px;object-fit:cover;border-radius:4px}
+    .polaroid .cap{font-size:12px;margin-top:6px;text-align:center;color:#333}
+    /* Responsive tweaks */
+    @media (max-width:720px){ .titleWrap h1{font-size:28px} .polaroid{width:90px} #videoPreview{width:120px;height:90px} }
+  </style>
+
+  <!-- Three.js from CDN (minified builds) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.181.2/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.181.2/examples/js/controls/OrbitControls.js"></script>
 </head>
-  <body>
-    <div id="root"></div>
-  <script type="module" src="/index.tsx"></script>
+<body>
+  <div id="app">
+    <div class="titleWrap">
+      <h1 class="luxury-font">Merry Christmas</h1>
+      <p class="script-font">The Grand Luxury Interactive Tree</p >
+    </div>
+
+    <div id="videoPreview"><video autoplay muted playsinline></video></div>
+
+    <div class="controls">
+      <button id="toggleMode" class="btn gold">FORM TREE (CLOSE HAND)</button>
+      <div style="display:flex;gap:8px;">
+        <input id="fileInput" type="file" accept="image/*" multiple style="display:none" />
+        <button id="uploadBtn" class="btn small">📸 Add Photos</button>
+        <button id="cameraBtn" class="btn small">Enable Camera</button>
+      </div>
+      <div class="hint">Click photos to focus. Hover to separate branches.</div>
+    </div>
+
+    <div class="polaroidList" id="polaroidList"></div>
+    <canvas id="three"></canvas>
+  </div>
+
+<script>
+/* ---------- Scene setup ---------- */
+const canvas = document.getElementById('three');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputEncoding = THREE.sRGBEncoding;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x01150f);
+
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 200);
+camera.position.set(0, 3, 10);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.enablePan = false;
+controls.minDistance = 4;
+controls.maxDistance = 25;
+
+/* ---------- Lights ---------- */
+const hemi = new THREE.HemisphereLight(0xffffff, 0x080820, 0.6);
+scene.add(hemi);
+
+const spot = new THREE.SpotLight(0xfff3d0, 1.2, 50, Math.PI/6, 0.2, 2);
+spot.position.set(5, 10, 5);
+spot.castShadow = true;
+scene.add(spot);
+
+/* ---------- Tree (cone layers) ---------- */
+const treeGroup = new THREE.Group();
+scene.add(treeGroup);
+
+function makeTree(){
+  treeGroup.clear();
+  const trunkGeom = new THREE.CylinderGeometry(0.35,0.35,1.2,16);
+  const trunkMat = new THREE.MeshStandardMaterial({color:0x6b3f1d});
+  const trunk = new THREE.Mesh(trunkGeom,trunkMat);
+  trunk.position.y = -0.6;
+  treeGroup.add(trunk);
+
+  const greenMat = new THREE.MeshStandardMaterial({color:0x0e7b3a, metalness:0.1, roughness:0.7});
+  const tiers = 5;
+  for(let i=0;i<tiers;i++){
+    const radius = 2.5 - i*0.4;
+    const height = 1.4 - i*0.18;
+    const geom = new THREE.ConeGeometry(radius, height, 32);
+    const mesh = new THREE.Mesh(geom, greenMat);
+    mesh.position.y = i*0.9 - 0.2;
+    mesh.rotation.y = i*0.3;
+    treeGroup.add(mesh);
+  }
+
+  // tree base
+  const baseGeom = new THREE.CylinderGeometry(1.1,1.1,0.2,16);
+  const baseMat = new THREE.MeshStandardMaterial({color:0x222222});
+  const base = new THREE.Mesh(baseGeom, baseMat);
+  base.position.y = -1.1;
+  treeGroup.add(base);
+
+  // ornaments (small spheres)
+  const ornaments = new THREE.Group();
+  for(let i=0;i<40;i++){
+    const s = Math.random()*0.12 + 0.06;
+    const geom = new THREE.SphereGeometry(s, 12, 12);
+    const palette = [0xD4AF37, 0xff6b6b, 0x6fe7ff, 0xffe066];
+    const mat = new THREE.MeshStandardMaterial({color: palette[Math.floor(Math.random()*palette.length)], metalness:0.6, roughness:0.2});
+    const m = new THREE.Mesh(geom, mat);
+    // random position around cone
+    const t = Math.random()*Math.PI*2;
+    const h = Math.random()*3 - 0.6;
+    const r = 0.6 + (3 - (h+0.6))*0.35 * (Math.random()*0.8+0.6);
+    m.position.set(Math.cos(t)*r, h, Math.sin(t)*r);
+    ornaments.add(m);
+  }
+  treeGroup.add(ornaments);
+
+  // star on top
+  const starGeom = new THREE.OctahedronGeometry(0.28);
+  const starMat = new THREE.MeshStandardMaterial({emissive:0xfff1b8, emissiveIntensity:1, color:0xfff1b8});
+  const star = new THREE.Mesh(starGeom, starMat);
+  star.position.y = tiers*0.9 - 0.1;
+  treeGroup.add(star);
+
+  // small point lights to make twinkle effect
+  const twinkles = [];
+  for(let i=0;i<30;i++){
+    const angle = Math.random()*Math.PI*2;
+    const y = Math.random()*3 - 0.5;
+    const radius = 0.5 + (3 - (y+0.5))*0.35 * (Math.random()*0.8+0.6);
+    const pl = new THREE.PointLight(0xfff0c9, 0.6, 4, 2);
+    pl.position.set(Math.cos(angle)*radius, y, Math.sin(angle)*radius);
+    scene.add(pl);
+    twinkles.push(pl);
+  }
+
+  // store for animation
+  treeGroup.userData.twinkles = twinkles;
+}
+makeTree();
+
+/* ---------- Polaroids (uploaded images) ---------- */
+const polaroidMeshes = [];
+const polaroidListEl = document.getElementById('polaroidList');
+
+function addPolaroidTexture(imgUrl, caption){
+  const texLoader = new THREE.TextureLoader();
+  texLoader.load(imgUrl, (tex) => {
+    tex.encoding = THREE.sRGBEncoding;
+    const geom = new THREE.PlaneGeometry(1.2, 0.9);
+    const mat = new THREE.MeshBasicMaterial({map:tex, side:THREE.FrontSide});
+    const plane = new THREE.Mesh(geom, mat);
+    // position them around the tree
+    const idx = polaroidMeshes.length;
+    const angle = idx * 0.7 + (Math.random()*0.5);
+    const radius = 3.2 + Math.random()*0.6;
+    plane.position.set(Math.cos(angle)*radius, -0.2 + Math.random()*1.8, Math.sin(angle)*radius);
+    plane.lookAt(new THREE.Vector3(0,1,0));
+    plane.scale.multiplyScalar(0.9 + Math.random()*0.2);
+    scene.add(plane);
+    polaroidMeshes.push(plane);
+
+    // add thumbnail to left UI
+    const node = document.createElement('div');
+    node.className = 'polaroid';
+    const img = document.createElement('img');
+    img.src = imgUrl;
+    node.appendChild(img);
+    const cap = document.createElement('div');
+    cap.className = 'cap';
+    cap.textContent = caption || '等待生成说明...';
+    node.appendChild(cap);
+    polaroidListEl.appendChild(node);
+
+    // click to focus camera on that polaroid
+    node.addEventListener('click', () => {
+      // animate camera to the polaroid
+      const target = plane.position.clone();
+      target.y += 0.2;
+      gsapToCamera(target, 1.0);
+    });
+  });
+}
+
+/* ---------- Simple camera tween (no extra lib) ---------- */
+let camTween = null;
+function gsapToCamera(targetVec3, duration){
+  const startPos = camera.position.clone();
+  const startLook = controls.target.clone();
+  const endPos = targetVec3.clone().add(new THREE.Vector3(0,1.2,2.4));
+  const endLook = targetVec3.clone();
+  const t0 = performance.now();
+  const d = duration*1000;
+  if(camTween) cancelAnimationFrame(camTween);
+  function step(){
+    const t = Math.min(1, (performance.now()-t0)/d);
+    camera.position.lerpVectors(startPos, endPos, easeOutCubic(t));
+    controls.target.lerpVectors(startLook, endLook, easeOutCubic(t));
+    controls.update();
+    if(t < 1) camTween = requestAnimationFrame(step);
+  }
+  camTween = requestAnimationFrame(step);
+}
+function easeOutCubic(x){ return 1 - Math.pow(1 - x, 3); }
+
+/* ---------- Mode toggle: FORM / CHAOS ---------- */
+let isFormed = true;
+const toggleBtn = document.getElementById('toggleMode');
+toggleBtn.addEventListener('click', () => {
+  isFormed = !isFormed;
+  toggleBtn.textContent = isFormed ? 'FORM TREE (CLOSE HAND)' : 'UNLEASH CHAOS (OPEN HAND)';
+  // visual effect: if chaos, scatter ornaments and polaroids
+  if(!isFormed){
+    treeGroup.children.forEach((c, i) => {
+      if(c.type === 'Mesh' && Math.random()>0.2){
+        c.userData._scatter = true;
+        c.userData._origPos = c.position.clone();
+      }
+    });
+    polaroidMeshes.forEach(m=>{
+      m.userData._orig = m.position.clone();
+      m.userData._scatter = new THREE.Vector3((Math.random()-0.5)*6, Math.random()*2, (Math.random()-0.5)*6);
+    });
+  } else {
+    // restore
+    treeGroup.children.forEach((c)=>{
+      if(c.userData._origPos) c.position.copy(c.userData._origPos);
+      c.userData._scatter = false;
+    });
+    polaroidMeshes.forEach(m=>{
+      if(m.userData._orig) m.position.copy(m.userData._orig);
+      m.userData._scatter = false;
+    });
+  }
+});
+
+/* ---------- Animation loop ---------- */
+const clock = new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+
+  // rotate tree slightly
+  treeGroup.rotation.y = Math.sin(t*0.12)*0.08;
+
+  // twinkle lights
+  const tw = treeGroup.userData.twinkles || [];
+  tw.forEach((l, i)=>{
+    l.intensity = 0.3 + Math.abs(Math.sin(t*2 + i))*0.9 * (0.4 + Math.random()*0.4);
+  });
+
+  // scatter effect for chaos
+  if(!isFormed){
+    treeGroup.children.forEach(c=>{
+      if(c.userData._scatter){
+        c.position.x += (Math.random()-0.5)*0.03;
+        c.position.y += (Math.random()-0.5)*0.02;
+        c.position.z += (Math.random()-0.5)*0.03;
+        c.rotation.x += (Math.random()-0.5)*0.01;
+      }
+    });
+    polaroidMeshes.forEach(m=>{
+      if(m.userData._scatter){
+        m.position.lerp(m.userData._scatter.clone().add(m.userData._orig || new THREE.Vector3()), 0.02);
+      }
+    });
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+/* ---------- Resize ---------- */
+window.addEventListener('resize', ()=>{
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* ---------- File upload handling ---------- */
+const fileInput = document.getElementById('fileInput');
+const uploadBtn = document.getElementById('uploadBtn');
+
+uploadBtn.addEventListener('click', ()=>fileInput.click());
+fileInput.addEventListener('change', async (e)=> {
+  const files = e.target.files;
+  if(!files || files.length===0) return;
+  for(const f of files){
+    const url = URL.createObjectURL(f);
+    // add to scene (polaroid)
+    addPolaroidTexture(url, '等待生成说明...');
+    // NOTE: if you had Gemini caption generation, you'd call it here and update the label
+  }
+  // reset input
+  fileInput.value = '';
+});
+
+/* ---------- Camera preview ---------- */
+const cameraBtn = document.getElementById('cameraBtn');
+const videoPreview = document.getElementById('videoPreview');
+const videoEl = videoPreview.querySelector('video');
+let streamRef = null;
+cameraBtn.addEventListener('click', async ()=>{
+  if(streamRef){
+    // stop
+    streamRef.getTracks().forEach(t=>t.stop());
+    streamRef = null;
+    videoPreview.style.display = 'none';
+    cameraBtn.textContent = 'Enable Camera';
+    return;
+  }
+  try{
+    const s = await navigator.mediaDevices.getUserMedia({video:{width:640}, audio:false});
+    streamRef = s;
+    videoEl.srcObject = s;
+    videoPreview.style.display = 'block';
+    cameraBtn.textContent = 'Camera Active';
+  }catch(err){
+    alert('无法访问摄像头：请检查权限或在安全的环境下打开。');
+    console.error(err);
+  }
+});
+
+/* ---------- helper: build a simple polyfill for TextureLoader cleanup on objectURL revoke ---------- */
+/* Nothing extra here; browsers clean up once page unloads */
+
+/* ---------- init done ---------- */
+function initUI(){
+  // small hint: put tree slightly leaning for aesthetics
+  treeGroup.rotation.x = -0.02;
+}
+initUI();
+
+/* ---------- Utilities ---------- */
+(function(){
+  // create simple requestAnimationFrame-scoped random seed for twinkle variety
+  Math.seed = Math.random();
+})();
+
+</script>
 </body>
 </html>
