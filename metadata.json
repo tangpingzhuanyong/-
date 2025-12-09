@@ -1,0 +1,7 @@
+{
+  "name": "Grand Luxury Interactive Christmas Tree",
+  "description": "A high-fidelity 3D interactive Christmas experience with Trump-style luxury aesthetics, dynamic particle systems, and AI-powered Polaroid analysis using Gemini.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
